@@ -1,4 +1,4 @@
-#!/usr/bin/env ts-node
+#!/usr/bin/env node
 "use strict";
 var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
     if (k2 === undefined) k2 = k;
@@ -34,14 +34,23 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.credentialFor = credentialFor;
 const runner_1 = require("./runner");
 const path = __importStar(require("path"));
 const fs = __importStar(require("fs"));
+function credentialFor(provider, explicit, env = process.env) {
+    const providerKeys = { openai: env.OPENAI_API_KEY, gemini: env.GEMINI_API_KEY, custom: undefined };
+    return explicit || env.API_KEY || providerKeys[provider];
+}
 async function main() {
     const args = process.argv.slice(2);
-    const targetUrl = args.find(a => a.startsWith('--target='))?.split('=')[1];
-    const apiKey = args.find(a => a.startsWith('--key='))?.split('=')[1] || process.env.API_KEY || process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY;
-    const provider = (args.find(a => a.startsWith('--provider='))?.split('=')[1] || 'custom');
+    const targetUrl = args.find(a => a.startsWith('--target='))?.slice('--target='.length);
+    const provider = args.find(a => a.startsWith('--provider='))?.slice('--provider='.length) || 'custom';
+    if (provider !== 'openai' && provider !== 'gemini' && provider !== 'custom') {
+        console.error('Unsupported provider. Choose openai, gemini or custom.');
+        process.exit(1);
+    }
+    const apiKey = credentialFor(provider, args.find(a => a.startsWith('--key='))?.slice('--key='.length));
     const model = args.find(a => a.startsWith('--model='))?.split('=')[1];
     const datasetPath = args.find(a => a.startsWith('--dataset='))?.split('=')[1] || path.join(__dirname, 'dataset.json');
     const tier = args.find(a => a.startsWith('--tier='))?.split('=')[1] || 'smoke';
@@ -79,5 +88,6 @@ async function main() {
         process.exit(1);
     }
 }
-main();
+if (require.main === module)
+    main();
 //# sourceMappingURL=cli.js.map

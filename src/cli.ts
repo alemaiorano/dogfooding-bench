@@ -1,14 +1,23 @@
-#!/usr/bin/env ts-node
+#!/usr/bin/env node
 import { BenchmarkRunner, RunnerConfig } from './runner';
 import * as path from 'path';
 import * as fs from 'fs';
 
+export function credentialFor(provider: NonNullable<RunnerConfig['provider']>, explicit?: string, env = process.env) {
+  const providerKeys = { openai: env.OPENAI_API_KEY, gemini: env.GEMINI_API_KEY, custom: undefined };
+  return explicit || env.API_KEY || providerKeys[provider];
+}
+
 async function main() {
   const args = process.argv.slice(2);
   
-  const targetUrl = args.find(a => a.startsWith('--target='))?.split('=')[1];
-  const apiKey = args.find(a => a.startsWith('--key='))?.split('=')[1] || process.env.API_KEY || process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY;
-  const provider = (args.find(a => a.startsWith('--provider='))?.split('=')[1] || 'custom') as RunnerConfig['provider'];
+  const targetUrl = args.find(a => a.startsWith('--target='))?.slice('--target='.length);
+  const provider = args.find(a => a.startsWith('--provider='))?.slice('--provider='.length) || 'custom';
+  if (provider !== 'openai' && provider !== 'gemini' && provider !== 'custom') {
+    console.error('Unsupported provider. Choose openai, gemini or custom.');
+    process.exit(1);
+  }
+  const apiKey = credentialFor(provider, args.find(a => a.startsWith('--key='))?.slice('--key='.length));
   const model = args.find(a => a.startsWith('--model='))?.split('=')[1];
   const datasetPath = args.find(a => a.startsWith('--dataset='))?.split('=')[1] || path.join(__dirname, 'dataset.json');
   const tier = args.find(a => a.startsWith('--tier='))?.split('=')[1] || 'smoke';
@@ -54,4 +63,4 @@ async function main() {
   }
 }
 
-main();
+if (require.main === module) main();
