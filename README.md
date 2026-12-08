@@ -51,6 +51,12 @@ To test your own orchestrated agent, point the benchmark to your endpoint:
 ```bash
 npx dogfooding-bench --target="http://your-api.com/chat" --key="your-token"
 ```
+
+The installed command includes the default dataset. An explicit `--key` overrides
+`API_KEY`. If both are absent, OpenAI and Gemini use only their own provider
+variable. A custom HTTP endpoint receives a bearer header only when you supply
+its key via `API_KEY` or `--key`.
+
 *The system expects a `POST /message` endpoint returning a standard JSON response with text and metadata.*
 
 ---

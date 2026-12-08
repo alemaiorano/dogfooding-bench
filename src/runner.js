@@ -145,7 +145,7 @@ INSTRUCTIONS:
                     conversationId: `bench-${test.id}-${Date.now()}`,
                 }, {
                     headers: {
-                        'Authorization': `Bearer ${this.config.apiKey}`,
+                        ...(this.config.apiKey ? { Authorization: `Bearer ${this.config.apiKey}` } : {}),
                         'Content-Type': 'application/json'
                     },
                     timeout: 45000

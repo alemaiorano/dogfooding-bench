@@ -7,6 +7,15 @@ const {spawn,spawnSync}=require('node:child_process');
 const root=path.join(__dirname,'..');
 const extractor=path.join(root,'data/extract_metrics.py');
 function scratch(){return fs.mkdtempSync(path.join(root,'node_modules/integration-'));}
+test('provider credentials stay scoped and explicit credentials retain precedence', () => {
+  const {credentialFor} = require(process.env.BENCH_RUNNER ? '../src/cli.js' : '../dist/cli.js');
+  const env = {OPENAI_API_KEY: 'fake-openai', GEMINI_API_KEY: 'fake-gemini'};
+  assert.equal(credentialFor('custom', undefined, env), undefined);
+  assert.equal(credentialFor('openai', undefined, env), 'fake-openai');
+  assert.equal(credentialFor('gemini', undefined, env), 'fake-gemini');
+  assert.equal(credentialFor('custom', undefined, {...env, API_KEY: 'custom'}), 'custom');
+  assert.equal(credentialFor('gemini', 'explicit=', {...env, API_KEY: 'generic'}), 'explicit=');
+});
 function extract(dir){
  const result=spawnSync('python3',[extractor],{cwd:dir,encoding:'utf8'});
  assert.equal(result.status,0,result.stderr);
